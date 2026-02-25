@@ -1,5 +1,19 @@
+// Helper function to handle API responses
+function handleResponse(response) {
+    if (!response.ok) {
+        return response.text().then(text => { throw new Error(text) });
+    }
+    return response.json();
+}
+
+// Helper function to update status message
+function setStatus(message) {
+    document.getElementById('status').textContent = message;
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     let profileData;
+    let forceCreate = false;
 
     chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
         chrome.scripting.executeScript({
@@ -42,12 +56,19 @@ document.addEventListener('DOMContentLoaded', function() {
             const authToken = result.jwtToken;
 
             if (!authToken) {
-                document.getElementById('status').textContent = 'Error: JWT token not found. Please set it in the options page.';
+                setStatus('Error: JWT token not found. Please set it in the options page.');
+                return;
+            }
+
+            // If forceCreate is true, skip duplicate check
+            if (forceCreate) {
+                setStatus('Adding speaker to Deck...');
+                createSpeaker(apiUrl, authToken, deckPayload, profileData);
                 return;
             }
 
             // First, check if a speaker with the same name already exists
-            document.getElementById('status').textContent = 'Checking for duplicates...';
+            setStatus('Checking for duplicates...');
             
             const checkUrl = `${apiUrl}?name=${encodeURIComponent(profileData.name)}`;
             
@@ -70,233 +91,137 @@ document.addEventListener('DOMContentLoaded', function() {
                 );
 
                 if (duplicateExists) {
-                    document.getElementById('status').textContent = 'Speaker already exists!';
+                    setStatus('Speaker already exists!');
                     console.warn('Duplicate speaker found:', existingSpeakers);
+                    
+                    // Change button to warning mode
+                    const button = document.getElementById('addToDeck');
+                    button.textContent = 'Create either way?';
+                    button.classList.add('warning');
+                    forceCreate = true;
                     return; // Stop the process
                 }
 
                 // No duplicate found, proceed with creation
-                document.getElementById('status').textContent = 'Adding speaker to Deck...';
+                setStatus('Adding speaker to Deck...');
 
-                return fetch(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `${authToken}`
-                    },
-                    body: JSON.stringify(deckPayload)
-                });
-            })
-            .then(response => {
-                if (!response) return; // Duplicate was found, stop here
-                if (!response.ok) {
-                    return response.text().then(text => { throw new Error(text) });
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (!data) return; // Duplicate was found, stop here
-                console.log('Success:', data);
-                console.log('Successfully added to Deck! Now adding socials and uploading photo...');
-
-                const speakerId = data.id;
-                const contactId = data.contact;
-                const imageUrl = profileData.photo;
-
-                const socialsPayload = {
-                    mails: [],
-                    phones: [],
-                    socials: {
-                        facebook: null,
-                        skype: null,
-                        github: null,
-                        twitter: null,
-                        linkedin: profileData.username
-                    }
-                };
-
-                const socialsUrl = `https://deck.sinfo.org/api/contacts/${contactId}`;
-
-                fetch(socialsUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `${authToken}`
-                    },
-                    body: JSON.stringify(socialsPayload)
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Socials update success:', data);
-                    console.log('Socials updated successfully! Now uploading photo...');
-
-                    return fetch(imageUrl);
-                })
-                .then(response => response.blob())
-                .then(blob => {
-                    const formData = new FormData();
-                    formData.append('image', blob);
-
-                    const imageUploadUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/image/internal`;
-
-                    return fetch(imageUploadUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `${authToken}`
-                        },
-                        body: formData
-                    });
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Image upload success:', data);
-                    console.log('Photo uploaded successfully! Now creating participation...');
-
-                    const participationUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/participation`;
-
-                    return fetch(participationUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `${authToken}`
-                        }
-                    });
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Participation success:', data);
-                    document.getElementById('status').textContent = 'Speaker added successfully!';
-                })
-                .catch((error) => {
-                    console.error('Error during post-creation steps:', error);
-                    document.getElementById('status').textContent = `An error occurred: ${error.message}`;
-                });
-            })
-            .then(response => {
-                if (!response) return; // Duplicate was found, stop here
-                if (!response.ok) {
-                    return response.text().then(text => { throw new Error(text) });
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (!data) return; // Duplicate was found, stop here
-                console.log('Success:', data);
-                console.log('Successfully added to Deck! Now adding socials and uploading photo...');
-
-                const speakerId = data.id;
-                const contactId = data.contact;
-                const imageUrl = profileData.photo;
-
-                const socialsPayload = {
-                    mails: [],
-                    phones: [],
-                    socials: {
-                        facebook: null,
-                        skype: null,
-                        github: null,
-                        twitter: null,
-                        linkedin: profileData.username
-                    }
-                };
-
-                const socialsUrl = `https://deck.sinfo.org/api/contacts/${contactId}`;
-
-                fetch(socialsUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `${authToken}`
-                    },
-                    body: JSON.stringify(socialsPayload)
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Socials update success:', data);
-                    console.log('Socials updated successfully! Now uploading photo...');
-
-                    return fetch(imageUrl);
-                })
-                .then(response => response.blob())
-                .then(blob => {
-                    const formData = new FormData();
-                    formData.append('image', blob);
-
-                    const imageUploadUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/image/internal`;
-
-                    return fetch(imageUploadUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `${authToken}`
-                        },
-                        body: formData
-                    });
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Image upload success:', data);
-                    console.log('Photo uploaded successfully! Now creating participation...');
-
-                    const participationUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/participation`;
-
-                    return fetch(participationUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `${authToken}`
-                        }
-                    });
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => { throw new Error(text) });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Participation success:', data);
-                    document.getElementById('status').textContent = 'Speaker added successfully!';
-                })
-                .catch((error) => {
-                    console.error('Error during post-creation steps:', error);
-                    document.getElementById('status').textContent = `An error occurred: ${error.message}`;
-                });
+                createSpeaker(apiUrl, authToken, deckPayload, profileData);
             })
             .catch((error) => {
                 console.error('Error:', error);
                 try {
                     const errorData = JSON.parse(error.message);
-                    document.getElementById('status').textContent = `Error adding to Deck: ${errorData.message}`;
+                    setStatus(`Error adding to Deck: ${errorData.message}`);
                 } catch (e) {
-                    document.getElementById('status').textContent = `Error adding to Deck: ${error.message}`;
+                    setStatus(`Error adding to Deck: ${error.message}`);
                 }
             });
         });
     });
 });
+
+// Function to create speaker and perform all related operations
+function createSpeaker(apiUrl, authToken, deckPayload, profileData) {
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `${authToken}`
+        },
+        body: JSON.stringify(deckPayload)
+    })
+    .then(handleResponse)
+    .then(data => {
+        console.log('Success:', data);
+        console.log('Successfully added to Deck! Now adding socials and uploading photo...');
+
+        const speakerId = data.id;
+        const contactId = data.contact;
+        const imageUrl = profileData.photo;
+
+        const socialsPayload = {
+            mails: [],
+            phones: [],
+            socials: {
+                facebook: null,
+                skype: null,
+                github: null,
+                twitter: null,
+                linkedin: profileData.username
+            }
+        };
+
+        const socialsUrl = `https://deck.sinfo.org/api/contacts/${contactId}`;
+
+        fetch(socialsUrl, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `${authToken}`
+            },
+            body: JSON.stringify(socialsPayload)
+        })
+        .then(handleResponse)
+        .then(data => {
+            console.log('Socials update success:', data);
+            console.log('Socials updated successfully! Now uploading photo...');
+
+            return fetch(imageUrl);
+        })
+        .then(response => response.blob())
+        .then(blob => {
+            const formData = new FormData();
+            formData.append('image', blob);
+
+            const imageUploadUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/image/internal`;
+
+            return fetch(imageUploadUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `${authToken}`
+                },
+                body: formData
+            });
+        })
+        .then(handleResponse)
+        .then(data => {
+            console.log('Image upload success:', data);
+            console.log('Photo uploaded successfully! Now creating participation...');
+
+            const participationUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/participation`;
+
+            return fetch(participationUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `${authToken}`
+                }
+            });
+        })
+        .then(handleResponse)
+        .then(data => {
+            console.log('Participation success:', data);
+            setStatus('Speaker added successfully!');
+            
+            // Reset button to original state
+            const button = document.getElementById('addToDeck');
+            button.textContent = 'Add to Deck';
+            button.classList.remove('warning');
+        })
+        .catch((error) => {
+            console.error('Error during post-creation steps:', error);
+            setStatus(`An error occurred: ${error.message}`);
+        });
+    })
+    .catch((error) => {
+        console.error('Error:', error);
+        try {
+            const errorData = JSON.parse(error.message);
+            setStatus(`Error adding to Deck: ${errorData.message}`);
+        } catch (e) {
+            setStatus(`Error adding to Deck: ${error.message}`);
+        }
+    });
+}
 
 function getProfileData() {
     const nameElement = document.querySelector('h1');
