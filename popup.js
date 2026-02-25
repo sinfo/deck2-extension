@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 );
 
                 if (duplicateExists) {
-                    document.getElementById('status').textContent = `Error: A speaker named "${profileData.name}" already exists in Deck!`;
+                    document.getElementById('status').textContent = 'Speaker already exists!';
                     console.warn('Duplicate speaker found:', existingSpeakers);
                     return; // Stop the process
                 }
@@ -187,12 +187,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             })
             .then(response => {
+                if (!response) return; // Duplicate was found, stop here
                 if (!response.ok) {
                     return response.text().then(text => { throw new Error(text) });
                 }
                 return response.json();
             })
             .then(data => {
+                if (!data) return; // Duplicate was found, stop here
                 console.log('Success:', data);
                 console.log('Successfully added to Deck! Now adding socials and uploading photo...');
 
