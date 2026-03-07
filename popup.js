@@ -11,6 +11,9 @@ function setStatus(message) {
     document.getElementById('status').textContent = message;
 }
 
+// Base API URL used by the extension
+const API_BASE = 'https://deck2.sinfo.org';
+
 document.addEventListener('DOMContentLoaded', function() {
     let profileData;
     let forceCreate = false;
@@ -50,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
             title: profileData.title,
         };
 
-        const apiUrl = 'https://deck.sinfo.org/api/speakers'; 
+        const apiUrl = `${API_BASE}/api/speakers`; 
 
         chrome.storage.sync.get(['jwtToken'], function(result) {
             const authToken = result.jwtToken;
@@ -79,6 +82,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             })
             .then(response => {
+                console.log('Duplicate check response status:', response.status);
                 if (!response.ok) {
                     throw new Error('Failed to check for existing speakers');
                 }
@@ -151,7 +155,7 @@ function createSpeaker(apiUrl, authToken, deckPayload, profileData) {
             }
         };
 
-        const socialsUrl = `https://deck.sinfo.org/api/contacts/${contactId}`;
+        const socialsUrl = `${API_BASE}/api/contacts/${contactId}`;
 
         fetch(socialsUrl, {
             method: 'PUT',
@@ -173,7 +177,7 @@ function createSpeaker(apiUrl, authToken, deckPayload, profileData) {
             const formData = new FormData();
             formData.append('image', blob);
 
-            const imageUploadUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/image/internal`;
+            const imageUploadUrl = `${API_BASE}/api/speakers/${speakerId}/image/internal`;
 
             return fetch(imageUploadUrl, {
                 method: 'POST',
@@ -188,7 +192,7 @@ function createSpeaker(apiUrl, authToken, deckPayload, profileData) {
             console.log('Image upload success:', data);
             console.log('Photo uploaded successfully! Now creating participation...');
 
-            const participationUrl = `https://deck.sinfo.org/api/speakers/${speakerId}/participation`;
+            const participationUrl = `${API_BASE}/api/speakers/${speakerId}/participation`;
 
             return fetch(participationUrl, {
                 method: 'POST',
