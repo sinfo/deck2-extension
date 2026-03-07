@@ -10,30 +10,55 @@ document.addEventListener('DOMContentLoaded', function() {
                 profileData = results[0].result;
                 document.getElementById('name').textContent = profileData.name;
                 document.getElementById('title').textContent = profileData.title;
+                document.getElementById('company').textContent = profileData.company;
 
 
                 document.getElementById('photo').src = profileData.photo;
                 document.getElementById('username').textContent = profileData.username;
+                function updatePreview() {
+                    const gender = document.getElementById('gender').value;
+                    const language = document.getElementById('language').value;
 
-                const deckPayload = {
-                    name: profileData.name,
-                    title: profileData.title,
-                    categories: [],
-                    socials: {
-                        linkedin: `https://www.linkedin.com/in/${profileData.username}`
-                    }
-                };
+                    const deckPayload = {
+                        name: profileData.name,
+                        title: profileData.title,
+                        company: profileData.company,
+                        categories: [],
+                        socials: {
+                            linkedin: `https://www.linkedin.com/in/${profileData.username}`
+                        }
+                    };
 
-                document.getElementById('deck-data').textContent = JSON.stringify(deckPayload, null, 2);
+                    if (gender) deckPayload.gender = gender;
+                    if (language) deckPayload.language = language;
+
+                    document.getElementById('deck-data').textContent = JSON.stringify(deckPayload, null, 2);
+                }
+
+            document.getElementById('gender').addEventListener('change', updatePreview);
+            document.getElementById('language').addEventListener('change', updatePreview);
+
+            updatePreview();
             }
         });
     });
 
     document.getElementById('addToDeck').addEventListener('click', () => {
+        const gender = document.getElementById('gender').value;
+        const language = document.getElementById('language').value;
+
+        if (!gender || !language) {
+            document.getElementById('status').textContent = 'Error: Please select both Gender and Language.';
+            return;
+        }
+
         const deckPayload = {
-	    bio: profileData.title,
+            bio: profileData.title,
             name: profileData.name,
             title: profileData.title,
+            company: profileData.company,
+            gender: gender,
+            language: language
         };
 
         const apiUrl = 'https://deck.sinfo.org/api/speakers'; 
@@ -169,6 +194,19 @@ function getProfileData() {
     const name = nameElement ? nameElement.innerText : '';
     const titleElement = document.querySelector('.text-body-medium.break-words');
     const title = titleElement ? titleElement.innerText : '';
+    
+    let company = '';
+    const companyBtn = document.querySelector('button[aria-label^="Current company:"]');
+    if (companyBtn) {
+        const ariaLabel = companyBtn.getAttribute('aria-label');
+        company = ariaLabel.replace('Current company: ', '').split('. Click to')[0];
+    } else {
+        const companyElement = document.querySelector('.inline-show-more-text--is-collapsed');
+        if (companyElement) {
+             company = companyElement.innerText;
+        }
+    }
+
     let photo = '';
     if (name) {
         const photoElement = document.querySelector(`img[alt="${name}"]`);
@@ -178,5 +216,5 @@ function getProfileData() {
     }
     const username = window.location.pathname.split('/')[2];
 
-    return { name, title, photo, username };
+    return { name, title, company, photo, username };
 }

@@ -94,10 +94,28 @@
         <div id="profile-info">
             <h2 id="name"></h2>
             <p id="title"></p>
-            
+            <p id="company"></p>
             <p id="username"></p>
         </div>
     </div>
+    
+    <div style="margin-top: 15px;">
+        <label for="gender" style="display: block; margin-bottom: 5px; font-weight: 500;">Gender *</label>
+        <select id="gender" style="width: 100%; padding: 8px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #ccc;">
+            <option value="" disabled selected>Select Gender</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+        </select>
+
+        <label for="language" style="display: block; margin-bottom: 5px; font-weight: 500;">Language *</label>
+        <select id="language" style="width: 100%; padding: 8px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #ccc;">
+            <option value="" disabled selected>Select Language</option>
+            <option value="PORTUGUESE">Portuguese</option>
+            <option value="ENGLISH">English</option>
+        </select>
+    </div>
+
     <div id="data-preview">
         <h3>Data to be sent:</h3>
         <pre id="deck-data"></pre>
