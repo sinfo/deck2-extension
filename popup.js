@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('companyName').textContent = profileData.companyName;
 
 
-                      document.getElementById('bio').textContent = profileData.bio;          document.getElementById('photo').src = profileData.photo;
+                document.getElementById('bio').textContent = profileData.bio;          document.getElementById('photo').src = profileData.photo;
                 document.getElementById('username').textContent = profileData.username;
                 function updatePreview() {
                     const gender = document.getElementById('gender').value;
@@ -195,7 +195,7 @@ function getProfileData() {
     const nameElement = document.querySelector('h1');
     const name = nameElement ? nameElement.innerText.trim() : ''; // TRIM para limpar espaços
     const titleElement = document.querySelector('.text-body-medium.break-words');
-    const title = titleElement ? titleElement.innerText : '';
+    const titleRaw = titleElement ? titleElement.innerText : '';
     
     let bio = '';
     const aboutAnchor = document.getElementById('about');
@@ -229,6 +229,14 @@ function getProfileData() {
         }
     }
     const username = window.location.pathname.split('/')[2];
+    
+    function cleanTitle(titleRaw, companyName) {
+        if (!titleRaw || !companyName) return titleRaw;
+        const regex = new RegExp(`\\s+(at|@|em|-)\\s+${companyName}.*`, 'i');
+        return titleRaw.replace(regex, '').trim();
+    }
+
+    const title = cleanTitle(titleRaw, companyName);
 
     return { name, title, companyName, bio, photo, username };
 }
