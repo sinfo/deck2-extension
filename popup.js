@@ -24,8 +24,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         name: profileData.name,
                         title: profileData.title,
                         companyName: profileData.companyName,
+
+                        gender: gender,
+                        language: language,
                
-                        bio: profileData.bio,         categories: [],
+                        bio: profileData.bio,         
+                        categories: [],
                         socials: {
                             linkedin: `https://www.linkedin.com/in/${profileData.username}`
                         }
