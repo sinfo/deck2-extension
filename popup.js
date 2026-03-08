@@ -9,11 +9,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (results && results[0]) {
                 profileData = results[0].result;
                 document.getElementById('name').textContent = profileData.name;
+
                 document.getElementById('title').textContent = profileData.title;
-                document.getElementById('company').textContent = profileData.company;
+                document.getElementById('companyName').textContent = profileData.companyName;
 
 
-                document.getElementById('photo').src = profileData.photo;
+                      document.getElementById('bio').textContent = profileData.bio;          document.getElementById('photo').src = profileData.photo;
                 document.getElementById('username').textContent = profileData.username;
                 function updatePreview() {
                     const gender = document.getElementById('gender').value;
@@ -22,8 +23,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     const deckPayload = {
                         name: profileData.name,
                         title: profileData.title,
-                        company: profileData.company,
-                        categories: [],
+                        companyName: profileData.companyName,
+               
+                        bio: profileData.bio,         categories: [],
                         socials: {
                             linkedin: `https://www.linkedin.com/in/${profileData.username}`
                         }
@@ -53,10 +55,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const deckPayload = {
-            bio: profileData.title,
+            bio: profileData.bio || "",
             name: profileData.name,
-            title: profileData.title,
-            company: profileData.company,
+            title: profileData.title || "",
+            companyName: profileData.companyName,
             gender: gender,
             language: language
         };
@@ -191,19 +193,31 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function getProfileData() {
     const nameElement = document.querySelector('h1');
-    const name = nameElement ? nameElement.innerText : '';
+    const name = nameElement ? nameElement.innerText.trim() : ''; // TRIM para limpar espaços
     const titleElement = document.querySelector('.text-body-medium.break-words');
     const title = titleElement ? titleElement.innerText : '';
     
-    let company = '';
+    let bio = '';
+    const aboutAnchor = document.getElementById('about');
+    if (aboutAnchor) {
+        const aboutSection = aboutAnchor.closest('section') || aboutAnchor.closest('.artdeco-card');
+        if (aboutSection) {
+            const bioElement = aboutSection.querySelector('.display-flex.full-width span[aria-hidden="true"]');
+            if (bioElement) {
+                bio = bioElement.innerText;
+            }
+        }
+    }
+
+    let companyName = '';
     const companyBtn = document.querySelector('button[aria-label^="Current company:"]');
     if (companyBtn) {
         const ariaLabel = companyBtn.getAttribute('aria-label');
-        company = ariaLabel.replace('Current company: ', '').split('. Click to')[0];
+        companyName = ariaLabel.replace('Current company: ', '').split('. Click to')[0];
     } else {
         const companyElement = document.querySelector('.inline-show-more-text--is-collapsed');
         if (companyElement) {
-             company = companyElement.innerText;
+             companyName = companyElement.innerText;
         }
     }
 
@@ -216,5 +230,5 @@ function getProfileData() {
     }
     const username = window.location.pathname.split('/')[2];
 
-    return { name, title, company, photo, username };
+    return { name, title, companyName, bio, photo, username };
 }
